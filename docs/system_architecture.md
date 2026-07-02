@@ -108,6 +108,12 @@ lib/
 │   │   ├── format_utils.dart
 │   │   └── validator.dart
 │   │
+│   ├── controllers/                  # Shared controllers (used by 2+ features)
+│   │   └── user_controller.dart     # e.g. current logged-in user state
+│   │
+│   ├── repositories/                # Shared repositories (used by 2+ features)
+│   │   └── user_repository.dart     # e.g. user profile, shared lookup data
+│   │
 │   └── widgets/                     # Shared/reusable widgets
 │       ├── app_button.dart
 │       ├── app_loader.dart
@@ -150,6 +156,220 @@ lib/
 - A feature **must NOT** import from another feature directly
 - Views **must NOT** import `dio`, `hive`, `drift`, or `flutter_secure_storage` directly
 - Controllers **must NOT** instantiate `Dio` or open Hive boxes directly
+
+---
+
+## 3.1 Global Controllers & Global Repositories
+
+This section defines **when** and **how** to promote a Controller or Repository to the Global Layer (`lib/app/controllers/` and `lib/app/repositories/`).
+
+---
+
+### When to use the Global Layer
+
+| Condition | Action |
+|---|---|
+| A Controller is used by **only 1 feature** | Keep it inside `features/<name>/controllers/` |
+| A Controller is used by **2 or more features** | Move it to `app/controllers/` |
+| A Repository is used by **only 1 feature** | Keep it inside `features/<name>/repositories/` |
+| A Repository is used by **2 or more features** | Move it to `app/repositories/` |
+
+> **Rule**: Do not pre-emptively globalize. Only promote when a second feature genuinely needs it.
+
+---
+
+### Naming Convention
+
+| Type | Location | File name | Class name |
+|---|---|---|---|
+| Feature Controller | `features/auth/controllers/` | `auth_controller.dart` | `AuthController` |
+| Global Controller | `app/controllers/` | `user_controller.dart` | `UserController` |
+| Feature Repository | `features/auth/repositories/` | `auth_repository.dart` | `AuthRepository` |
+| Global Repository | `app/repositories/` | `user_repository.dart` | `UserRepository` |
+
+---
+
+### Global Repository — Pattern
+
+A Global Repository lives in `app/repositories/` and is registered as `permanent: true` in `InitialBinding` so it is available application-wide.
+
+```dart
+// app/repositories/user_repository.dart
+class UserRepository {
+  final Dio _dio = Get.find<ApiClient>().dio;
+  final HiveService _hive = Get.find<HiveService>();
+
+  /// Fetch user profile — used by ProfileFeature, HomeFeature, SettingsFeature
+  Future<UserModel> getProfile() async {
+    try {
+      final response = await _dio.get(ApiEndpoints.profile);
+      return UserModel.fromJson(response.data['data']);
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<void> cacheUser(UserModel user) async {
+    await _hive.setCache('cached_user', user.toJson());
+  }
+
+  UserModel? getCachedUser() {
+    final json = _hive.getCache<Map>('cached_user');
+    return json != null ? UserModel.fromJson(Map<String, dynamic>.from(json)) : null;
+  }
+
+  String _handleError(DioException e) {
+    switch (e.type) {
+      case DioExceptionType.badResponse:
+        return e.response?.data['message'] ?? 'Server error.';
+      default:
+        return 'Unexpected error occurred.';
+    }
+  }
+}
+```
+
+**Register in `InitialBinding` as permanent:**
+
+```dart
+// app/bindings/initial_binding.dart
+class InitialBinding extends Bindings {
+  @override
+  void dependencies() {
+    // Infrastructure (always permanent)
+    Get.put<HiveService>(HiveService(), permanent: true);
+    Get.put<SecureStorageService>(SecureStorageService(), permanent: true);
+    Get.put<ApiClient>(ApiClient(), permanent: true);
+
+    // Global Repositories (permanent — shared across features)
+    Get.put<UserRepository>(UserRepository(), permanent: true);
+  }
+}
+```
+
+---
+
+### Global Controller — Pattern
+
+A Global Controller lives in `app/controllers/` and holds **reactive state that multiple features need to read**. It is registered as `permanent: true` so it is never disposed when navigating between routes.
+
+```dart
+// app/controllers/user_controller.dart
+class UserController extends GetxController {
+  final _user = Rxn<UserModel>();       // nullable — null means not logged in
+  final _isLoading = false.obs;
+
+  UserModel? get user => _user.value;
+  bool get isLoggedIn => _user.value != null;
+  bool get isLoading => _isLoading.value;
+
+  final UserRepository _repo = Get.find();
+
+  @override
+  void onInit() {
+    super.onInit();
+    _loadCachedUser();
+  }
+
+  void _loadCachedUser() {
+    _user.value = _repo.getCachedUser(); // show cached data instantly
+  }
+
+  Future<void> fetchUser() async {
+    _isLoading.value = true;
+    try {
+      final result = await _repo.getProfile();
+      _user.value = result;
+      await _repo.cacheUser(result);
+    } catch (_) {
+      // silently fail — cached user is still shown
+    } finally {
+      _isLoading.value = false;
+    }
+  }
+
+  void clearUser() => _user.value = null;
+}
+```
+
+**Register in `InitialBinding` as permanent:**
+
+```dart
+class InitialBinding extends Bindings {
+  @override
+  void dependencies() {
+    Get.put<HiveService>(HiveService(), permanent: true);
+    Get.put<SecureStorageService>(SecureStorageService(), permanent: true);
+    Get.put<ApiClient>(ApiClient(), permanent: true);
+
+    // Global Repositories
+    Get.put<UserRepository>(UserRepository(), permanent: true);
+
+    // Global Controllers (depend on Global Repositories)
+    Get.put<UserController>(UserController(), permanent: true);
+  }
+}
+```
+
+---
+
+### How a Feature Uses a Global Controller or Repository
+
+Any feature can access a Global Controller or Repository via `Get.find<T>()`. No re-registration needed.
+
+```dart
+// features/home/controllers/home_controller.dart
+class HomeController extends GetxController {
+  // Access global controller — already alive, no re-registration
+  final UserController userController = Get.find<UserController>();
+
+  // Access global repository directly if needed
+  final UserRepository userRepo = Get.find<UserRepository>();
+
+  String get welcomeMessage => 'Hello, ${userController.user?.name ?? 'Guest'}';
+}
+```
+
+```dart
+// features/profile/controllers/profile_controller.dart
+class ProfileController extends GetxController {
+  final UserController _userController = Get.find<UserController>();
+
+  Future<void> refresh() async {
+    await _userController.fetchUser(); // delegates to the shared global controller
+  }
+}
+```
+
+**In a View**, read global state with `Obx()` as usual:
+
+```dart
+// features/home/views/home_view.dart
+class HomeView extends GetView<HomeController> {
+  const HomeView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Obx(() {
+        final user = controller.userController.user;
+        return Text(user != null ? 'Welcome, ${user.name}' : 'Loading...');
+      }),
+    );
+  }
+}
+```
+
+---
+
+### Rules — Global Layer
+
+- Global Controllers and Repositories **must** be registered with `permanent: true` in `InitialBinding`
+- Global Controllers **must not** be re-registered in any Feature Binding
+- Feature Bindings **must** use `Get.find<T>()` to access globals — never `Get.put<T>()`
+- A Global Repository **must not** hold any feature-specific UI state
+- A Global Controller **must not** directly call `Get.toNamed()` for navigation — leave routing to Feature Controllers
+- If a Global Controller grows beyond shared state (i.e. it starts handling feature-specific logic), **split it into a Feature Controller**
 
 ---
 
