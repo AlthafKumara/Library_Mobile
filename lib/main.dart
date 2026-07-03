@@ -6,16 +6,15 @@ import 'my_app.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   // App Config
   AppConfig.init();
-  
+
   // Load environment variables
   await dotenv.load(fileName: '.env');
 
   // Storage
   await Hive.initFlutter();
-  await Hive.openBox('settings');
   await Hive.openBox('cache');
 
   runApp(const MyApp());

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'app/bindings/initial_binding.dart';
 import 'app/routes/app_pages.dart';
@@ -8,13 +9,17 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GetMaterialApp(
-      title: 'Library Mobile',
-      theme: ThemeData.light(), // Should point to AppTheme
-      darkTheme: ThemeData.dark(),
-      initialBinding: InitialBinding(),
-      initialRoute: AppPages.initial,
-      getPages: AppPages.routes,
+    return ScreenUtilInit(
+      designSize: Size(393, 852),
+      builder: (_, _) {
+        return GetMaterialApp(
+          title: 'Baca',
+          initialBinding: InitialBinding(),
+          initialRoute: AppPages.initial,
+          getPages: AppPages.routes,
+          debugShowCheckedModeBanner: false,
+        );
+      },
     );
   }
 }

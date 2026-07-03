@@ -28,7 +28,10 @@ class ApiClient {
 
 class AuthInterceptor extends Interceptor {
   @override
-  void onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+  void onRequest(
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) async {
     final token = await Get.find<SecureStorageService>().getToken();
     if (token != null) {
       options.headers['Authorization'] = 'Bearer $token';
@@ -42,5 +45,18 @@ class AuthInterceptor extends Interceptor {
       Get.offAllNamed(AppRoutes.login);
     }
     handler.next(err);
+  }
+}
+
+String dioHandleError(DioException e) {
+  switch (e.type) {
+    case DioExceptionType.connectionTimeout:
+      return 'Connection timed out.';
+    case DioExceptionType.receiveTimeout:
+      return 'Server took too long to respond.';
+    case DioExceptionType.badResponse:
+      return e.response?.data['message'] ?? 'Server error.';
+    default:
+      return 'Unexpected error occurred.';
   }
 }
