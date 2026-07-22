@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:library_mobile/app/constants/assets_constant.dart';
-import 'package:library_mobile/app/styles/app_colour.dart';
+import '../../../../app/constants/assets_constant.dart';
+import '../../../../app/styles/app_colour.dart';
 import '../controllers/splash_controller.dart';
 
 class SplashView extends GetView<SplashController> {
@@ -18,7 +18,7 @@ class SplashView extends GetView<SplashController> {
           height: 100.h,
           decoration: BoxDecoration(
             image: DecorationImage(
-              image: AssetImage(AssetConstant.mainIcons),
+              image: AssetImage(AssetConstant.mainLogo),
               fit: BoxFit.cover,
             ),
           ),

@@ -23,6 +23,7 @@
 | ❌ No Dio/Hive in View or Controller | Only Repository accesses the data layer |
 | ❌ No hardcoded URLs | Always use `ApiEndpoints.*` constants |
 | ❌ No `Navigator.push()` | Always use `Get.toNamed(AppRoutes.xxx)` |
+| ❌ No raw strings in View | All UI text must come from `{{FeatureName}}Constant.*` |
 | ✅ Follow naming conventions | See `system_architecture.md §8` |
 
 ---
@@ -65,6 +66,7 @@
 
 | Layer | File Path |
 |-------|-----------|
+| Constant | `lib/feature/{{feature_name}}/constants/{{feature_name}}_constant.dart` |
 | Model | `lib/feature/{{feature_name}}/models/{{feature_name}}_model.dart` |
 | Repository | `lib/feature/{{feature_name}}/repositories/{{feature_name}}_repository.dart` |
 | Controller | `lib/feature/{{feature_name}}/controllers/{{feature_name}}_controller.dart` |
@@ -129,7 +131,27 @@
 > Class names, method signatures, and Rx variables only — no logic yet.
 > This prevents structural mistakes before any real code is written.
 
-### 2A. Model — `{{feature_name}}_model.dart`
+### 2A. Constant — `{{feature_name}}_constant.dart`
+
+```dart
+class {{FeatureName}}Constant {
+  {{FeatureName}}Constant._();
+
+  // AppBar / Page Title
+  static const String pageTitle    = '{{Screen Title}}';
+
+  // Buttons
+  // static const String buttonSubmit = '{{Submit}}';
+
+  // Labels & Messages
+  // static const String labelEmpty   = '{{No data found}}';
+  // static const String errorGeneric = '{{Something went wrong}}';
+
+  // Add all text strings displayed in the view(s) of this feature
+}
+```
+
+### 2B. Model — `{{feature_name}}_model.dart`
 
 ```dart
 class {{FeatureName}}Model {
@@ -156,7 +178,7 @@ class {{FeatureName}}Model {
 }
 ```
 
-### 2B. Repository — `{{feature_name}}_repository.dart`
+### 2C. Repository — `{{feature_name}}_repository.dart`
 
 ```dart
 class {{FeatureName}}Repository {
@@ -168,7 +190,7 @@ class {{FeatureName}}Repository {
 }
 ```
 
-### 2C. Controller — `{{feature_name}}_controller.dart`
+### 2D. Controller — `{{feature_name}}_controller.dart`
 
 ```dart
 class {{FeatureName}}Controller extends GetxController {
@@ -193,7 +215,7 @@ class {{FeatureName}}Controller extends GetxController {
 }
 ```
 
-### 2D. Binding — `{{feature_name}}_binding.dart`
+### 2E. Binding — `{{feature_name}}_binding.dart`
 
 ```dart
 class {{FeatureName}}Binding extends Bindings {
@@ -205,7 +227,7 @@ class {{FeatureName}}Binding extends Bindings {
 }
 ```
 
-### 2E. View — `{{feature_name}}_view.dart`
+### 2F. View — `{{feature_name}}_view.dart`
 
 ```dart
 class {{FeatureName}}View extends GetView<{{FeatureName}}Controller> {
@@ -214,7 +236,7 @@ class {{FeatureName}}View extends GetView<{{FeatureName}}Controller> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('{{Screen Title}}')),
+      appBar: AppBar(title: const Text({{FeatureName}}Constant.pageTitle)),
       body: Obx(() {
         if (controller.isLoading)               return const AppLoader();
         if (controller.errorMessage.isNotEmpty) return Center(child: Text(controller.errorMessage));
@@ -225,19 +247,20 @@ class {{FeatureName}}View extends GetView<{{FeatureName}}Controller> {
 }
 ```
 
-### 2F. Files That Will Be Generated
+### 2G. Files That Will Be Generated
 
 | # | File Path | Action |
 |---|-----------|--------|
 | 1 | `app/data/remote/api_endpoints.dart` | **UPDATE** — add endpoint constant |
 | 2 | `app/routes/app_routes.dart` | **UPDATE** — add route constant |
 | 3 | `app/routes/app_pages.dart` | **UPDATE** — register `GetPage` + `Binding` |
-| 4 | `lib/feature/{{feature_name}}/models/{{feature_name}}_model.dart` | **CREATE** |
-| 5 | `lib/feature/{{feature_name}}/repositories/{{feature_name}}_repository.dart` | **CREATE** |
-| 6 | `lib/feature/{{feature_name}}/controllers/{{feature_name}}_controller.dart` | **CREATE** |
-| 7 | `lib/feature/{{feature_name}}/bindings/{{feature_name}}_binding.dart` | **CREATE** |
-| 8 | `lib/feature/{{feature_name}}/views/{{feature_name}}_view.dart` | **CREATE** |
-| 9 | `lib/feature/{{feature_name}}/views/widgets/{{widget_name}}.dart` | **CREATE** *(if needed)* |
+| 4 | `lib/feature/{{feature_name}}/constants/{{feature_name}}_constant.dart` | **CREATE** |
+| 5 | `lib/feature/{{feature_name}}/models/{{feature_name}}_model.dart` | **CREATE** |
+| 6 | `lib/feature/{{feature_name}}/repositories/{{feature_name}}_repository.dart` | **CREATE** |
+| 7 | `lib/feature/{{feature_name}}/controllers/{{feature_name}}_controller.dart` | **CREATE** |
+| 8 | `lib/feature/{{feature_name}}/bindings/{{feature_name}}_binding.dart` | **CREATE** |
+| 9 | `lib/feature/{{feature_name}}/views/{{feature_name}}_view.dart` | **CREATE** |
+| 10 | `lib/feature/{{feature_name}}/views/widgets/{{widget_name}}.dart` | **CREATE** *(if needed)* |
 
 ---
 
@@ -260,6 +283,7 @@ Does `lib/feature/{{feature_name}}/` already exist?
 
 | Sub-folder | Exists? | Files Found | Notes |
 |------------|---------|-------------|-------|
+| `constants/` | `Y / N` | `{{files or —}}` | |
 | `models/` | `Y / N` | `{{files or —}}` | |
 | `repositories/` | `Y / N` | `{{files or —}}` | |
 | `controllers/` | `Y / N` | `{{files or —}}` | |
@@ -292,12 +316,13 @@ Fill this table before executing any task below:
 | Task | File | Status | Action |
 |------|------|--------|--------|
 | 1 | `api_endpoints.dart` | `{{status}}` | `Skip / Update / Create` |
-| 2 | `{{feature_name}}_model.dart` | `{{status}}` | `Skip / Update / Create` |
-| 3 | `{{feature_name}}_repository.dart` | `{{status}}` | `Skip / Update / Create` |
-| 4 | `{{feature_name}}_controller.dart` | `{{status}}` | `Skip / Update / Create` |
-| 5 | `{{feature_name}}_binding.dart` | `{{status}}` | `Skip / Update / Create` |
-| 6 | `{{feature_name}}_view.dart` | `{{status}}` | `Skip / Update / Create` |
-| 7 | `app_routes.dart` + `app_pages.dart` | `{{status}}` | `Skip / Update / Create` |
+| 2 | `{{feature_name}}_constant.dart` | `{{status}}` | `Skip / Update / Create` |
+| 3 | `{{feature_name}}_model.dart` | `{{status}}` | `Skip / Update / Create` |
+| 4 | `{{feature_name}}_repository.dart` | `{{status}}` | `Skip / Update / Create` |
+| 5 | `{{feature_name}}_controller.dart` | `{{status}}` | `Skip / Update / Create` |
+| 6 | `{{feature_name}}_binding.dart` | `{{status}}` | `Skip / Update / Create` |
+| 7 | `{{feature_name}}_view.dart` | `{{status}}` | `Skip / Update / Create` |
+| 8 | `app_routes.dart` + `app_pages.dart` | `{{status}}` | `Skip / Update / Create` |
 
 ✅ **Task 0 is done when:** every row in 0D has a status and a clear action assigned.
 🚫 **Do NOT proceed to Task 1 until this table is complete.**
@@ -330,13 +355,52 @@ class ApiEndpoints {
 
 ---
 
-### Task 2 — Create the Model
+### Task 2 — Create the Constant File
+
+📄 **File:** `lib/feature/{{feature_name}}/constants/{{feature_name}}_constant.dart`
+📋 **Action from Task 0:** `{{Skip / Update / Create}}`
+
+> Skip this task if Task 0 shows status ✅ Complete.
+> For ⚠️ Partial: add only the missing string constants — do not remove existing ones.
+
+Rules:
+- Every text string shown in the view **must** be declared here
+- Class constructor must be **private** (`ClassName._();`)
+- All fields are `static const String` — no logic, no imports
+- Group related strings with comments
+
+```dart
+// lib/feature/{{feature_name}}/constants/{{feature_name}}_constant.dart
+
+class {{FeatureName}}Constant {
+  {{FeatureName}}Constant._();
+
+  // AppBar / Page Title
+  static const String pageTitle    = '{{Screen Title}}';
+
+  // Buttons
+  // static const String buttonSubmit = '{{label}}';
+
+  // Labels & Messages
+  // static const String labelEmpty   = '{{No data found}}';
+  // static const String errorGeneric = '{{Something went wrong}}';
+
+  // Add every display string used in {{feature_name}}_view.dart
+}
+```
+
+✅ **Done when:** every text string in the view file is sourced from this class — no raw string literals remain in the view.
+
+---
+
+### Task 3 — Create the Model
 
 📄 **File:** `lib/feature/{{feature_name}}/models/{{feature_name}}_model.dart`
 📋 **Action from Task 0:** `{{Skip / Update / Create}}`
 
 > Skip this task if Task 0 shows status ✅ Complete.
 > For ⚠️ Partial: add only the missing fields or methods — do not rewrite the entire file.
+
 
 Rules:
 - Map **every field** from the API response (Section 1E) to a typed Dart field
@@ -375,7 +439,7 @@ class {{FeatureName}}Model {
 
 ---
 
-### Task 3 — Create the Repository
+### Task 4 — Create the Repository
 
 📄 **File:** `lib/feature/{{feature_name}}/repositories/{{feature_name}}_repository.dart`
 📋 **Action from Task 0:** `{{Skip / Update / Create}}`
@@ -428,7 +492,7 @@ class {{FeatureName}}Repository {
 
 ---
 
-### Task 4 — Create the Controller
+### Task 5 — Create the Controller
 
 📄 **File:** `lib/feature/{{feature_name}}/controllers/{{feature_name}}_controller.dart`
 📋 **Action from Task 0:** `{{Skip / Update / Create}}`
@@ -484,7 +548,7 @@ class {{FeatureName}}Controller extends GetxController {
 
 ---
 
-### Task 5 — Create the Binding
+### Task 6 — Create the Binding
 
 📄 **File:** `lib/feature/{{feature_name}}/bindings/{{feature_name}}_binding.dart`
 📋 **Action from Task 0:** `{{Skip / Update / Create}}`
@@ -511,7 +575,7 @@ class {{FeatureName}}Binding extends Bindings {
 
 ---
 
-### Task 6 — Create the View
+### Task 7 — Create the View
 
 📄 **File:** `lib/feature/{{feature_name}}/views/{{feature_name}}_view.dart`
 📋 **Action from Task 0:** `{{Skip / Update / Create}}`
@@ -526,6 +590,7 @@ Rules:
   - `isLoading == true` → show `AppLoader()`
   - `errorMessage.isNotEmpty` → show error message
   - Success → show main content
+- **Never** use raw string literals — reference `{{FeatureName}}Constant.*` for all text
 - Never call `Get.find<>()` inside `build()`
 - Never import `dio`, `hive`, `drift`, or `flutter_secure_storage` here
 - Extract complex widgets into `views/widgets/` sub-files
@@ -539,7 +604,7 @@ class {{FeatureName}}View extends GetView<{{FeatureName}}Controller> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('{{Screen Title}}')),
+      appBar: AppBar(title: const Text({{FeatureName}}Constant.pageTitle)),
       body: Obx(() {
         if (controller.isLoading) {
           return const AppLoader();
@@ -555,17 +620,18 @@ class {{FeatureName}}View extends GetView<{{FeatureName}}Controller> {
 }
 ```
 
-✅ **Done when:** all three states render correctly, and no data layer imports exist in this file.
+✅ **Done when:** all three states render correctly, no raw string literals exist in this file, and no data layer imports are present.
 
 ---
 
-### Task 7 — Register the Route
+### Task 8 — Register the Route
 
 📄 **File 1:** `app/routes/app_routes.dart`
 📄 **File 2:** `app/routes/app_pages.dart`
 📋 **Action from Task 0:** `{{Skip / Update / Create}}`
 
 > Skip both files if Task 0 shows status ✅ Complete for both.
+
 
 **Step 7A — Add route name constant:**
 
@@ -600,7 +666,7 @@ class AppPages {
 
 ---
 
-### Task 8 — Integration Check (Manual Verification)
+### Task 9 — Integration Check (Manual Verification)
 
 > Run this checklist before marking the feature complete.
 > Every item must pass. Fix any failures before closing.
@@ -612,13 +678,14 @@ class AppPages {
 | 3 | Error state shows message | Visible when `errorMessage.isNotEmpty` | `Y / N` |
 | 4 | Success state shows data | Data renders correctly | `Y / N` |
 | 5 | No raw URLs in feature code | All endpoints use `ApiEndpoints.*` | `Y / N` |
-| 6 | No Dio/Hive/Drift imports in View | Only Repository accesses data layer | `Y / N` |
-| 7 | No Dio/Hive/Drift imports in Controller | Only Repository accesses data layer | `Y / N` |
-| 8 | Route is navigable | `Get.toNamed(AppRoutes.{{featureName}})` works | `Y / N` |
-| 9 | Binding registers dependencies | No `Get.find` exceptions at runtime | `Y / N` |
-| 10 | Empty state handled *(if applicable)* | UI shows fallback when data is empty | `Y / N` |
+| 6 | No raw strings in View | All text comes from `{{FeatureName}}Constant.*` | `Y / N` |
+| 7 | No Dio/Hive/Drift imports in View | Only Repository accesses data layer | `Y / N` |
+| 8 | No Dio/Hive/Drift imports in Controller | Only Repository accesses data layer | `Y / N` |
+| 9 | Route is navigable | `Get.toNamed(AppRoutes.{{featureName}})` works | `Y / N` |
+| 10 | Binding registers dependencies | No `Get.find` exceptions at runtime | `Y / N` |
+| 11 | Empty state handled *(if applicable)* | UI shows fallback when data is empty | `Y / N` |
 
-✅ **Feature is complete when:** all 10 checks are `Y`.
+✅ **Feature is complete when:** all 11 checks are `Y`.
 
 ---
 

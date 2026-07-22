@@ -1,16 +1,12 @@
-import 'dart:developer';
-
 import 'package:get/get.dart';
+
+import '../../../../../app/controllers/profile_login_controller.dart';
 import '../../../../../app/data/local/secure_storage.dart';
 import '../../../../../app/routes/app_routes.dart';
-import '../../../../../app/controllers/profile_login_controller.dart';
 
 class SplashController extends GetxController {
-  final _isLoading = false.obs;
-  final _errorMessage = ''.obs;
-
-  bool get isLoading => _isLoading.value;
-  String get errorMessage => _errorMessage.value;
+  final isLoading = false.obs;
+  final errormessage = ''.obs;
 
   final SecureStorageService _secureStorage = Get.find();
   final ProfileLoginController _profileController = Get.find();
@@ -23,8 +19,8 @@ class SplashController extends GetxController {
 
   Future<void> _checkTokenAndFetchUser() async {
     try {
-      _isLoading.value = true;
-      _errorMessage.value = '';
+      isLoading.value = true;
+      errormessage.value = '';
 
       // Simulate splash screen delay
       await Future.delayed(const Duration(seconds: 2));
@@ -36,22 +32,22 @@ class SplashController extends GetxController {
       }
 
       await _profileController.fetchProfile();
-      final result = _profileController.data;
+      final result = _profileController.data.value;
 
       if (result != null) {
         if (result.role == 'admin') {
-          // Get.offAllNamed('/admin'); // Uncomment when admin route exists
+          Get.offAllNamed(AppRoutes.adminHome);
         } else {
-          // Get.offAllNamed(AppRoutes.home); // Uncomment when home route exists
+          Get.offAllNamed(AppRoutes.home);
         }
       } else {
         Get.offAllNamed(AppRoutes.login);
       }
     } catch (e) {
-      _errorMessage.value = e.toString();
+      errormessage.value = e.toString();
       Get.offAllNamed(AppRoutes.login);
     } finally {
-      _isLoading.value = false;
+      isLoading.value = false;
     }
   }
 }

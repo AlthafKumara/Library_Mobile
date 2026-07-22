@@ -143,6 +143,8 @@ lib/
     │
     └── [feature_name]/              # Every new feature follows this pattern
         ├── bindings/
+        ├── constants/
+        │   └── [feature_name]_constant.dart  # All UI text strings for this feature
         ├── controllers/
         ├── models/
         ├── repositories/
@@ -156,6 +158,48 @@ lib/
 - A feature **must NOT** import from another feature directly
 - Views **must NOT** import `dio`, `hive`, `drift`, or `flutter_secure_storage` directly
 - Controllers **must NOT** instantiate `Dio` or open Hive boxes directly
+- Views **must NOT** contain raw string literals for UI text — all display strings must be referenced via `FeatureNameConstant.*`
+
+### Feature Constant File — Pattern
+
+Every feature must have a `constants/{{feature_name}}_constant.dart` file that holds **all text strings** displayed in the feature's view(s). This keeps views clean and strings maintainable in one place.
+
+```dart
+// features/book/constants/book_constant.dart
+class BookConstant {
+  BookConstant._();
+
+  // AppBar / Page Title
+  static const String pageTitle       = 'Books';
+
+  // Buttons
+  static const String buttonSearch    = 'Search';
+  static const String buttonRetry     = 'Try Again';
+
+  // Labels & Messages
+  static const String labelEmpty      = 'No books found.';
+  static const String labelLoading    = 'Loading books...';
+  static const String errorGeneric    = 'Something went wrong. Please try again.';
+}
+```
+
+**In the View**, reference constants via the class — never use inline string literals:
+
+```dart
+// CORRECT
+AppBar(title: const Text(BookConstant.pageTitle))
+
+// WRONG
+AppBar(title: const Text('Books'))  // ❌ raw string in view
+```
+
+| Rule | Detail |
+|------|--------|
+| File name | `{{feature_name}}_constant.dart` inside `features/{{feature_name}}/constants/` |
+| Class name | `{{FeatureName}}Constant` |
+| Constructor | Always private: `{{FeatureName}}Constant._();` |
+| Fields | `static const String` — all UI-facing text in the feature |
+| No logic | This file must contain **only** constant string values — no methods, no imports |
 
 ---
 

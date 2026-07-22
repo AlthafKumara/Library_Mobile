@@ -1,9 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:get/get.dart';
-import 'package:library_mobile/app/data/remote/api_client.dart';
-import 'package:library_mobile/app/data/remote/api_endpoints.dart';
-import 'package:library_mobile/app/models/base_response_model.dart';
-import 'package:library_mobile/app/models/profile_login_model.dart';
+
+import '../data/remote/api_client.dart';
+import '../data/remote/api_endpoints.dart';
+import '../models/base_response_model.dart';
+import '../models/profile_login_model.dart';
 
 class ProfileLoginRepository {
   final Dio _dio = Get.find<ApiClient>().dio;

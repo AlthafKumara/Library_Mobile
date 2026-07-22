@@ -11,7 +11,7 @@ class ApiClient {
   ApiClient() {
     _dio = Dio(
       BaseOptions(
-        baseUrl: AppConfig.baseUrl,
+        baseUrl: "${AppConfig.baseUrl}/api/v1",
         connectTimeout: const Duration(seconds: 30),
         receiveTimeout: const Duration(seconds: 30),
         headers: {'Accept': 'application/json'},
@@ -42,7 +42,9 @@ class AuthInterceptor extends Interceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
     if (err.response?.statusCode == 401) {
-      Get.offAllNamed(AppRoutes.login);
+      if (!err.requestOptions.path.contains('login')) {
+        Get.offAllNamed(AppRoutes.login);
+      }
     }
     handler.next(err);
   }
