@@ -13,17 +13,18 @@ class ProfileLoginController extends GetxController {
   Future<void> fetchProfile() async {
     isloading.value = true;
     errormessage.value = '';
+    data.value = null;
     try {
       final result = await _repository.getLoginUser();
       if (result.isSuccess && result.data != null) {
         data.value = result.data;
       } else {
+        // Profile not found or not yet completed — keep data null
         errormessage.value = result.message;
-        throw result.message;
       }
     } catch (e) {
       errormessage.value = e.toString();
-      rethrow;
+      rethrow; // Re-throw only for unexpected errors (network, 401, etc.)
     } finally {
       isloading.value = false;
     }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:library_mobile/feature/auth/logout/controller/logout_controller.dart';
+
+import "../../../auth/logout/controller/logout_controller.dart";
 
 class HomeView extends GetView<LogoutController> {
   const HomeView({super.key});

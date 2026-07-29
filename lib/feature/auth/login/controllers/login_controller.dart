@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../../app/data/local/secure_storage.dart';
@@ -50,14 +52,14 @@ class LoginController extends GetxController {
             return;
           }
         } else {
-          if (profileResponse.message ==
-              "Profil pengguna yang sedang login tidak ditemukan.") {
+          if (profileResponse.isSuccess && profileResponse.data == null) {
             CustomSnackbar.succesSnackbar(
               "Berhasil login, Selesaikan Data Profile Terlebih Dahulu",
             );
             Get.offAllNamed(AppRoutes.completeProfile);
             return;
           } else {
+            log("RUNNING ELSE DARI FETCH PROFILE");
             CustomSnackbar.failedSnackbar(profileResponse.message);
             return;
           }
@@ -67,6 +69,7 @@ class LoginController extends GetxController {
         return;
       }
     } catch (e) {
+      log("RUNNING ELSE DARI CATCH");
       CustomSnackbar.failedSnackbar(e.toString());
     } finally {
       isLoading.value = false;

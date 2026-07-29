@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
+import 'package:library_mobile/app/widgets/custom_snackbar.dart';
 import '../local/secure_storage.dart';
 import '../../config/app_config.dart';
 import '../../routes/app_routes.dart';
@@ -27,12 +28,13 @@ class ApiClient {
 }
 
 class AuthInterceptor extends Interceptor {
+  final SecureStorageService _secure = Get.find();
   @override
   void onRequest(
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
-    final token = await Get.find<SecureStorageService>().getToken();
+    final token = await _secure.getToken();
     if (token != null) {
       options.headers['Authorization'] = 'Bearer $token';
     }
@@ -40,9 +42,14 @@ class AuthInterceptor extends Interceptor {
   }
 
   @override
-  void onError(DioException err, ErrorInterceptorHandler handler) {
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
     if (err.response?.statusCode == 401) {
       if (!err.requestOptions.path.contains('login')) {
+        await _secure.clearAll();
+        CustomSnackbar.failedSnackbar("Invalid Auth");
         Get.offAllNamed(AppRoutes.login);
       }
     }

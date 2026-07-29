@@ -7,4 +7,8 @@ class ApiEndpoints {
 
   // Register
   static const String register = '/auth/register';
+
+  // CompleteProfile
+  static const String completeProfile = '/profile/complete-profile';
+  static const String uploadPhotoProfile = '/profile/photo';
 }
